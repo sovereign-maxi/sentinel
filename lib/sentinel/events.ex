@@ -97,8 +97,15 @@ defmodule Sentinel.Events do
             timestamp: DateTime.t(),
             version: pos_integer()
           }
-    defstruct [:new_token, :old_token_hash, :pubkey_hash, :pseudonym, :expires_at, :timestamp,
-               version: 1]
+    defstruct [
+      :new_token,
+      :old_token_hash,
+      :pubkey_hash,
+      :pseudonym,
+      :expires_at,
+      :timestamp,
+      version: 1
+    ]
   end
 
   defmodule TokenRevoked do

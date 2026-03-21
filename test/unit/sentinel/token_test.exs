@@ -124,7 +124,11 @@ defmodule Sentinel.TokenTest do
       assert refreshed.pseudonym == created.pseudonym
 
       # New token is verifiable.
-      verify_event = %TokenVerifyRequested{token: refreshed.new_token, timestamp: DateTime.utc_now()}
+      verify_event = %TokenVerifyRequested{
+        token: refreshed.new_token,
+        timestamp: DateTime.utc_now()
+      }
+
       assert {:ok, [%TokenVerified{pubkey: @pubkey}]} = Token.verify(verify_event, @config)
     end
 
