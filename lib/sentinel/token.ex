@@ -163,11 +163,18 @@ defmodule Sentinel.Token do
     revoked = Map.get(context, :revoked_tokens, MapSet.new())
     token_hash = hash_token(event.token)
 
+    # Validate `exp` on refresh the same way `verify/2` does — an
+    # expired token must not refresh into a fresh one. Without the
+    # `%Joken.Claim{validate: ...}` entry, Joken's empty-config
+    # validation was a signature-only check and expired tokens
+    # refreshed forever.
+    token_config = %{"exp" => %Joken.Claim{validate: &validate_exp/3}}
+
     if MapSet.member?(revoked, token_hash) do
       {:error, :revoked,
        [%TokenRefreshFailed{reason: :revoked, timestamp: event.timestamp, version: 1}]}
     else
-      case Joken.verify_and_validate(%{}, event.token, signer) do
+      case Joken.verify_and_validate(token_config, event.token, signer) do
         {:ok, claims} ->
           ttl_hours = Map.get(config, :ttl_hours, @default_ttl_hours)
           new_exp = System.system_time(:second) + ttl_hours * 3600
@@ -186,6 +193,14 @@ defmodule Sentinel.Token do
                version: 1
              }
            ]}
+
+        {:error, [message: _, claim: "exp", claim_val: _]} ->
+          {:error, :expired,
+           [%TokenRefreshFailed{reason: :expired, timestamp: event.timestamp, version: 1}]}
+
+        {:error, :token_expired} ->
+          {:error, :expired,
+           [%TokenRefreshFailed{reason: :expired, timestamp: event.timestamp, version: 1}]}
 
         {:error, _} ->
           {:error, :invalid,
