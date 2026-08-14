@@ -2,6 +2,8 @@
 
 Stateless JWT session and identity library: token lifecycle, pubkey hashing, and deterministic pseudonym generation.
 
+Source: [github.com/sovereign-maxi/sentinel](https://github.com/sovereign-maxi/sentinel)
+
 ## Installation
 
 Add `sentinel` to your dependencies in `mix.exs`:
@@ -221,4 +223,4 @@ end
 
 ## License
 
-MIT
+MIT. See [LICENSE](LICENSE).

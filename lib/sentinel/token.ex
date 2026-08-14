@@ -66,7 +66,7 @@ defmodule Sentinel.Token do
       "exp" => exp
     }
 
-    signer = Joken.Signer.create("HS256", config.secret)
+    signer = signer!(config)
     {:ok, token, _claims} = Joken.generate_and_sign(%{}, claims, signer)
 
     {:ok,
@@ -98,7 +98,7 @@ defmodule Sentinel.Token do
   @spec verify(TokenVerifyRequested.t(), map()) ::
           {:ok, [TokenVerified.t()]} | {:error, atom(), [TokenInvalid.t()]}
   def verify(%TokenVerifyRequested{} = event, config) do
-    signer = Joken.Signer.create("HS256", config.secret)
+    signer = signer!(config)
     token_config = %{"exp" => %Joken.Claim{validate: &validate_exp/3}}
 
     case Joken.verify_and_validate(token_config, event.token, signer) do
@@ -159,7 +159,7 @@ defmodule Sentinel.Token do
   @spec refresh(TokenRefreshRequested.t(), map(), map()) ::
           {:ok, [TokenRefreshed.t()]} | {:error, atom(), [TokenRefreshFailed.t()]}
   def refresh(%TokenRefreshRequested{} = event, config, context \\ %{}) do
-    signer = Joken.Signer.create("HS256", config.secret)
+    signer = signer!(config)
     revoked = Map.get(context, :revoked_tokens, MapSet.new())
     token_hash = hash_token(event.token)
 
@@ -270,6 +270,25 @@ defmodule Sentinel.Token do
   end
 
   # --- Private ---
+
+  @min_secret_bytes 32
+
+  # Builds the HS256 signer, failing fast on a weak secret. A short
+  # HMAC secret is brute-forceable offline from a single captured
+  # token — misconfiguration must not silently sign.
+  defp signer!(config) do
+    secret = Map.fetch!(config, :secret)
+
+    unless is_binary(secret) and byte_size(secret) >= @min_secret_bytes do
+      size = if is_binary(secret), do: byte_size(secret), else: :non_binary
+
+      raise ArgumentError,
+            "Sentinel: JWT secret must be at least #{@min_secret_bytes} bytes, " <>
+              "got: #{inspect(size)}"
+    end
+
+    Joken.Signer.create("HS256", secret)
+  end
 
   defp validate_exp(exp, _claims, _context) when is_integer(exp) do
     exp > System.system_time(:second)

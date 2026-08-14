@@ -55,6 +55,14 @@ defmodule Sentinel.TokenTest do
       assert diff <= 3600
       assert diff > 3500
     end
+
+    test "raises on a weak secret" do
+      event = %TokenCreateRequested{pubkey: @pubkey, timestamp: DateTime.utc_now()}
+
+      assert_raise ArgumentError, ~r/at least 32 bytes/, fn ->
+        Token.create(event, %{secret: "too-short"})
+      end
+    end
   end
 
   # --- verify/2 ---
