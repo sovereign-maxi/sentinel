@@ -34,14 +34,16 @@ defmodule Sentinel.PseudonymTest do
   end
 
   describe "adjectives/0" do
-    test "returns a non-empty list" do
-      assert Pseudonym.adjectives() != []
+    test "returns a non-empty list of binaries" do
+      assert [_ | _] = adjectives = Pseudonym.adjectives()
+      assert Enum.all?(adjectives, &is_binary/1)
     end
   end
 
   describe "animals/0" do
-    test "returns a non-empty list" do
-      assert Pseudonym.animals() != []
+    test "returns a non-empty list of binaries" do
+      assert [_ | _] = animals = Pseudonym.animals()
+      assert Enum.all?(animals, &is_binary/1)
     end
   end
 end
