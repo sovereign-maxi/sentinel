@@ -80,10 +80,14 @@ defmodule Sentinel.Events do
             pubkey_hash: String.t(),
             pseudonym: String.t(),
             expires_at: DateTime.t(),
+            issued_at: DateTime.t() | nil,
             timestamp: DateTime.t(),
             version: pos_integer()
           }
-    defstruct [:pubkey, :pubkey_hash, :pseudonym, :expires_at, :timestamp, version: 1]
+
+    # `issued_at` is read back from the token's `iat` claim; nil for
+    # tokens minted before the claim existed.
+    defstruct [:pubkey, :pubkey_hash, :pseudonym, :expires_at, :issued_at, :timestamp, version: 1]
   end
 
   defmodule TokenRefreshed do

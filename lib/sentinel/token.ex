@@ -11,6 +11,8 @@ defmodule Sentinel.Token do
   - `pubkey_hash` — hashed public key for indexing
   - `pseudo` — pseudonym for display
   - `exp` — expiration timestamp (Unix seconds)
+  - `iat` — issue timestamp (Unix seconds), recorded at mint so
+    issue-time decisions never depend on the current TTL config
 
   ## Token Lifecycle
 
@@ -57,13 +59,15 @@ defmodule Sentinel.Token do
     ttl_hours = event.ttl_hours || Map.get(config, :ttl_hours, @default_ttl_hours)
     pubkey_hash = Hashing.hash_pubkey(event.pubkey)
     pseudonym = Pseudonym.generate(event.pubkey)
-    exp = System.system_time(:second) + ttl_hours * 3600
+    now = System.system_time(:second)
+    exp = now + ttl_hours * 3600
 
     claims = %{
       "sub" => event.pubkey,
       "pubkey_hash" => pubkey_hash,
       "pseudo" => pseudonym,
-      "exp" => exp
+      "exp" => exp,
+      "iat" => now
     }
 
     signer = signer!(config)
@@ -110,6 +114,7 @@ defmodule Sentinel.Token do
              pubkey_hash: claims["pubkey_hash"],
              pseudonym: claims["pseudo"],
              expires_at: DateTime.from_unix!(claims["exp"]),
+             issued_at: unix_to_datetime(claims["iat"]),
              timestamp: event.timestamp,
              version: 1
            }
@@ -295,4 +300,10 @@ defmodule Sentinel.Token do
   end
 
   defp validate_exp(_exp, _claims, _context), do: false
+
+  # Reads an optional Unix-seconds claim back into a DateTime.
+  # Absent or malformed (legacy tokens carry no `iat`) → nil; the
+  # caller decides how to approximate issue time in that case.
+  defp unix_to_datetime(unix) when is_integer(unix), do: DateTime.from_unix!(unix)
+  defp unix_to_datetime(_), do: nil
 end
